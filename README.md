@@ -20,8 +20,8 @@ minute.
 ## Setup
 
 ```bash
-npx wrangler d1 create max-relay --location=eeur
-npx wrangler d1 execute max-relay --file=schema.sql --remote
+npx wrangler d1 create schedooler --location=eeur
+npx wrangler d1 execute schedooler --file=schema.sql --remote
 npx wrangler secret put TELEGRAM_BOT_TOKEN     # from @BotFather
 npx wrangler secret put TELEGRAM_CHAT_ID       # target channel, e.g. @channel
 npx wrangler secret put TELEGRAM_ALERT_USER_ID # optional user id for alerts
@@ -36,7 +36,7 @@ user must have started a chat with the bot.
 
 ```bash
 cp .env.example .env
-npx wrangler d1 execute max-relay --file=schema.sql --local
+npx wrangler d1 execute schedooler --file=schema.sql --local
 npx wrangler dev --test-scheduled
 curl "http://localhost:8787/__scheduled?cron=*+4-17+*+*+*"
 ```

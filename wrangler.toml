@@ -1,11 +1,11 @@
-name = "max-schedule-relay"
+name = "schedooler"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "max-relay"
-database_id = "78f6c260-6f8b-49a9-801d-299f4ae48bec"
+database_name = "schedooler"
+database_id = "a1d2f42b-65ef-45e1-a534-3256262c3e1d"
 
 # 04:00-17:59 UTC = 07:00-20:59 Moscow.
 [triggers]
