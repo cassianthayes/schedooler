@@ -1,7 +1,4 @@
 const FILTER_TERM = "расписание";
-const IMAGE_WIDTH = 1440;
-const CAPTION_LIMIT = 1024;
-const ALERT_LIMIT = 4096;
 
 export default {
   async scheduled(_event, env, ctx) {
@@ -185,7 +182,7 @@ async function sendTelegram(env, post) {
   }
 
   const imageUrl = new URL(post.attachments[0].url);
-  imageUrl.searchParams.set("fn", `w_${IMAGE_WIDTH}`);
+  imageUrl.searchParams.set("fn", "w_1440");
   assertAllowedImageUrl(imageUrl);
 
   const response = await fetch(imageUrl, {
@@ -203,7 +200,7 @@ async function sendTelegram(env, post) {
   form.append("chat_id", String(chatId));
   form.append("photo", blob, `schedule.${extension}`);
   if (post.text) {
-    form.append("caption", post.text.slice(0, CAPTION_LIMIT));
+    form.append("caption", post.text.slice(0, 1024));
   }
 
   const result = await callTelegram(env, "sendPhoto", form);
@@ -223,7 +220,7 @@ async function alert(env, summary, detail) {
   form.append("chat_id", String(userId));
   form.append(
     "text",
-    `${summary}\n\n${detail}`.slice(0, ALERT_LIMIT),
+    `${summary}\n\n${detail}`.slice(0, 4096),
   );
 
   try {
