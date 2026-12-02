@@ -96,7 +96,6 @@ async function fetchPosts(env) {
   const response = await fetch(`${channel}/__data.json`, {
     headers: {
       accept: "application/json",
-      "user-agent": "max-schedule-relay/1.0",
     },
     cf: { cacheTtl: 0 },
   });
@@ -224,7 +223,7 @@ async function alert(env, summary, detail) {
   form.append("chat_id", String(userId));
   form.append(
     "text",
-    `max-schedule-relay: ${summary}\n\n${detail}`.slice(0, ALERT_LIMIT),
+    `${summary}\n\n${detail}`.slice(0, ALERT_LIMIT),
   );
 
   try {
