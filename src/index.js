@@ -52,13 +52,7 @@ async function run(env) {
 }
 
 function matches(post) {
-  const [image] = post.attachments;
-  return (
-    post.attachments.length === 1 &&
-    image.kind === "PHOTO" &&
-    Boolean(image.url) &&
-    post.text.toLowerCase().includes(FILTER_TERM)
-  );
+  return Boolean(post.photo) && post.text.toLowerCase().includes(FILTER_TERM);
 }
 
 async function knownPosts(env) {
@@ -67,9 +61,7 @@ async function knownPosts(env) {
 }
 
 async function remember(env, posts) {
-  if (posts.length === 0) {
-    return;
-  }
+  if (posts.length === 0) return;
 
   await env.DB.batch(
     posts.map((post) =>
@@ -91,9 +83,7 @@ async function fetchPosts(env) {
   }
 
   const response = await fetch(`${channel}/__data.json`, {
-    headers: {
-      accept: "application/json",
-    },
+    headers: { accept: "application/json" },
     cf: { cacheTtl: 0 },
   });
 
@@ -138,11 +128,19 @@ function decodePost(data, value) {
       url: string(resolve(data, attachment.url)),
     }));
 
+  const [attachment] = attachments;
+  const photo =
+    attachments.length === 1 &&
+    attachment.kind === "PHOTO" &&
+    attachment.url
+      ? attachment.url
+      : "";
+
   return {
     key: link || `${createdAt}:${text.slice(0, 80)}`,
     text,
     createdAt,
-    attachments,
+    photo,
   };
 }
 
@@ -181,7 +179,7 @@ async function sendTelegram(env, post) {
     throw new Error("TELEGRAM_CHAT_ID is missing");
   }
 
-  const imageUrl = new URL(post.attachments[0].url);
+  const imageUrl = new URL(post.photo);
   imageUrl.searchParams.set("fn", "w_1440");
   assertAllowedImageUrl(imageUrl);
 
@@ -218,10 +216,7 @@ async function alert(env, summary, detail) {
 
   const form = new FormData();
   form.append("chat_id", String(userId));
-  form.append(
-    "text",
-    `${summary}\n\n${detail}`.slice(0, 4096),
-  );
+  form.append("text", `${summary}\n\n${detail}`.slice(0, 4096));
 
   try {
     await callTelegram(env, "sendMessage", form);
