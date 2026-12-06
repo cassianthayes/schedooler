@@ -28,13 +28,15 @@ async function run(env) {
     if (known.has(post.key) || !post.photo || !post.text.toLowerCase().includes("расписание")) {
       continue;
     }
+    await remember(env, [post]);
     try {
       const id = await sendTelegram(env, post);
       console.log(`sent ${post.key} as ${id}`);
-      await remember(env, [post]).catch((err) =>
-        console.error(`remember failed ${post.key}:`, err.message || err),
-      );
     } catch (err) {
+      await env.DB.prepare("DELETE FROM relayed WHERE post_key = ?")
+        .bind(post.key)
+        .run()
+        .catch((e) => console.error(`forget failed ${post.key}:`, e.message || e));
       failures.push(`${post.key}: ${err.message || err}`);
       console.error(`send failed ${post.key}:`, err.message || err);
     }
@@ -86,20 +88,18 @@ function decodePost(data, ref) {
   if (!post || typeof post !== "object") return null;
 
   const str = (v) => (typeof v === "string" ? v : "");
-  const id = resolve(data, post.id);
   const text = str(resolve(data, post.text));
   const link = str(resolve(data, post.link));
   const createdAt = str(resolve(data, post.createdAt));
-  const key = link || (id != null ? String(id) : createdAt && `${createdAt}:${text.slice(0, 80)}`);
+  const key = link || ((createdAt || text) && `${createdAt}:${text.slice(0, 80)}`);
   if (!key) return null;
 
   const rawAtt = resolve(data, post.attachment);
   const items = rawAtt == null ? [] : Array.isArray(rawAtt) ? rawAtt : [rawAtt];
-  const att = items.length === 1 ? resolve(data, items[0]) : null;
+  const valid = items.map((a) => resolve(data, a)).filter((a) => a && typeof a === "object");
+  const att = valid.length === 1 ? valid[0] : null;
   const photo =
-    att && typeof att === "object" && resolve(data, att.attachmentType) === "PHOTO"
-      ? str(resolve(data, att.url))
-      : "";
+    att && resolve(data, att.attachmentType) === "PHOTO" ? str(resolve(data, att.url)) : "";
 
   return { key, text, createdAt, photo };
 }
@@ -147,7 +147,10 @@ async function sendTelegram(env, post) {
 }
 
 async function alert(env, summary, detail) {
-  if (!env.TELEGRAM_ALERT_USER_ID) return;
+  if (!env.TELEGRAM_ALERT_USER_ID) {
+    console.error("alert skipped: TELEGRAM_ALERT_USER_ID is missing");
+    return;
+  }
   const form = new FormData();
   form.append("chat_id", String(env.TELEGRAM_ALERT_USER_ID));
   form.append("text", `${summary}\n\n${detail}`.slice(0, 4096));
