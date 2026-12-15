@@ -7,9 +7,9 @@ binding = "DB"
 database_name = "schedooler"
 database_id = "a1d2f42b-65ef-45e1-a534-3256262c3e1d"
 
-# 04:00-17:59 UTC = 07:00-20:59 Moscow.
+# 03:00-17:59 UTC = 06:00-20:59 Moscow.
 [triggers]
-crons = ["* 4-17 * * *"]
+crons = ["* 3-17 * * *"]
 
 [observability]
 enabled = true
